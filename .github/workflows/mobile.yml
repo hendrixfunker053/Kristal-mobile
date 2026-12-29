@@ -20,6 +20,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          token: ${{ secrets.GH_PAT }}
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - name: Fusionar cambios de Kristal
@@ -44,7 +45,7 @@ jobs:
             echo "updated=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Compilar APK
-        if: github.event_name != 'schedule' || steps.sync.outputs.updated == 'true'
+        if: github.event_name != 'schedule'
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
           GH_TOKEN: ${{ github.token }}
@@ -54,7 +55,7 @@ jobs:
           gh release view latest >/dev/null 2>&1 || gh release create latest --title "Kristal Mobile" --notes "Última compilación"
           gh release upload latest build/mobile/KristalMobile.apk --clobber
       - uses: actions/upload-artifact@v4
-        if: github.event_name != 'schedule' || steps.sync.outputs.updated == 'true'
+        if: github.event_name != 'schedule'
         with:
           name: KristalMobile
           path: build/mobile/KristalMobile.apk
