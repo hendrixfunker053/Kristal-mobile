@@ -513,3 +513,6 @@ function love.run()
         end
     end
 end
+
+love.filesystem.createDirectory("mods")
+require("src.engine.touch")
