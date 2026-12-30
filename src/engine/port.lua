@@ -12,9 +12,10 @@ function love.system.openURL(url, ...)
     return open_url(url, ...)
 end
 
--- Borde extra "Wide": pantalla completa con el arte dinámico a los lados
-local function baseBorder()
-    return Kristal.Config and Kristal.Config["borders"] == "wide" and "dynamic" or nil
+-- Borde extra "Wide": el borde se estira a toda la pantalla y el juego
+-- ocupa todo el alto por encima, en 4:3
+local function isWide()
+    return Kristal.Config and Kristal.Config["borders"] == "wide"
 end
 
 local get_types = Kristal.getBorderTypes
@@ -27,23 +28,53 @@ function Kristal.getBorderTypes(...)
     return out
 end
 
+-- "Wide" usa el borde dinámico
 local get_border = Kristal.getBorder
 function Kristal.getBorder()
-    local base = baseBorder()
-    if not base then return get_border() end
-    local id = Kristal.Config["borders"]
-    Kristal.Config["borders"] = base
+    if not isWide() then return get_border() end
+    Kristal.Config["borders"] = "dynamic"
     local ok, border = pcall(get_border)
-    Kristal.Config["borders"] = id
+    Kristal.Config["borders"] = "wide"
     return ok and border or nil
 end
 
--- "None" y "Wide" usan todo el alto; el resto se ve como siempre
+-- "None" y "Wide" escalan el juego a todo el alto
 local enabled = Kristal.bordersEnabled
 function Kristal.bordersEnabled()
     local id = Kristal.Config and Kristal.Config["borders"]
-    if id == "none" or id == "off" or baseBorder() then return false end
+    if id == "none" or id == "off" or id == "wide" then return false end
     return enabled()
+end
+
+local draw_borders = Kristal.drawBorders
+function Kristal.drawBorders()
+    if not isWide() then return draw_borders() end
+
+    local border = Kristal.getBorder()
+    if BORDER_FADING == "OUT" and BORDER_FADE_FROM then
+        border = BORDER_FADE_FROM
+    end
+    LAST_BORDER = border
+    if not border then return end
+
+    local w, h = love.graphics.getDimensions()
+    local texture
+    if not isClass(border) then
+        texture = Assets.getTexture("borders/" .. border)
+    end
+
+    love.graphics.push("all")
+    love.graphics.origin()
+    love.graphics.scale(w / (BORDER_WIDTH * BORDER_SCALE), h / (BORDER_HEIGHT * BORDER_SCALE))
+    Draw.setColor(1, 1, 1, BORDER_ALPHA)
+    if texture then
+        Draw.draw(texture, 0, 0, 0, BORDER_SCALE)
+    else
+        border:draw()
+    end
+    Kristal.callEvent(KRISTAL_EVENT.onBorderDraw, border.id, texture)
+    love.graphics.pop()
+    Draw.setColor(1, 1, 1, 1)
 end
 
 -- Al volver de la carpeta se recargan los mods para detectar los nuevos
@@ -80,53 +111,4 @@ function love.keyreleased(key, ...)
         if held >= 0.3 then return end
     end
     if released then return released(key, ...) end
-end
-
-local canvas, quads
-
-local function drawSides()
-    if not baseBorder() then return end
-    local border = Kristal.getBorder()
-    if not border then return end
-
-    local w, h = love.graphics.getDimensions()
-    local side = (w - h * 4 / 3) / 2
-    if side <= 0 then return end
-
-    local cw, ch = BORDER_WIDTH * BORDER_SCALE, BORDER_HEIGHT * BORDER_SCALE
-    local column, top = (cw - SCREEN_WIDTH) / 2, (ch - SCREEN_HEIGHT) / 2
-    if not canvas then
-        canvas = love.graphics.newCanvas(cw, ch)
-        canvas:setFilter("nearest", "nearest")
-        quads = {
-            love.graphics.newQuad(0, top, column, SCREEN_HEIGHT, cw, ch),
-            love.graphics.newQuad(cw - column, top, column, SCREEN_HEIGHT, cw, ch)
-        }
-    end
-
-    love.graphics.push("all")
-    love.graphics.origin()
-    love.graphics.setShader()
-    love.graphics.setScissor()
-    love.graphics.setCanvas(canvas)
-    love.graphics.clear(0, 0, 0, 1)
-    love.graphics.setColor(1, 1, 1, 1)
-    if type(border) == "string" then
-        love.graphics.draw(Assets.getTexture("borders/" .. border), 0, 0, 0, BORDER_SCALE)
-    else
-        border:draw()
-    end
-    love.graphics.setCanvas()
-    love.graphics.origin()
-    love.graphics.setColor(1, 1, 1, 1)
-    local sx, sy = side / column, h / SCREEN_HEIGHT
-    love.graphics.draw(canvas, quads[1], 0, 0, 0, sx, sy)
-    love.graphics.draw(canvas, quads[2], w - side, 0, 0, sx, sy)
-    love.graphics.pop()
-end
-
-local draw = love.draw
-function love.draw(...)
-    draw(...)
-    drawSides()
 end
