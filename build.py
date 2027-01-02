@@ -5,7 +5,7 @@ import sys
 import shutil
 import grope
 from pe_tools import parse_pe, IMAGE_DIRECTORY_ENTRY_RESOURCE
-from pe_tools.rsrc import parse_pe_resources, pe_resources_prepack, parse_prelink_resources, KnownResourceTypes
+from pe_tools.rsrc import pe_resources_prepack, parse_prelink_resources, KnownResourceTypes
 from pe_tools.version_info import parse_version_info, VersionInfo
 
 ver_str = "0.1.0"
@@ -112,7 +112,7 @@ def fatal(error):
     print(error)
     sys.exit(1)
 
-parser = argparse.ArgumentParser(prog="kristal_build.py", description='Utility script to compile Kristal.')
+parser = argparse.ArgumentParser(prog="kristal_build.py", description='Utility script to compile Kristal for official builds.')
 parser.add_argument('--love', nargs=1, help='The path to the LÖVE folder (not the executable)')
 parser.add_argument('--kristal', nargs=1, help='The path to the Kristal folder')
 
@@ -120,6 +120,13 @@ args = parser.parse_args()
 
 if args.kristal:
     kristal_path = args.kristal[0]
+
+print("""This script is intended for compiling Kristal's official builds.
+
+If you are creating a fangame, this will not be very useful without modifications.
+If you are attempting to use Kristal from sources, please follow our guide instead:
+https://kristal.cc/wiki/downloading#running-kristal-from-sources
+""")
 
 print(f"Compiling Kristal...")
 
@@ -141,13 +148,17 @@ ignorefiles = [
     ".vscode",
     "docs",
     "lib",
+    "mods",
     "build",
     "output"
 ]
 
-# Ignore mods folder if not building as a standalone fangame
+if os.path.exists(os.path.join(kristal_path, "mods")):
+    print("Warning: \"mods\" folder exists, but Kristal no longer reads from it. Please rename your \"mods\" folder to \"projects\" instead.")
+
+# Ignore projects folder if not building as a standalone fangame
 if not is_standalone:
-    ignorefiles.append("mods")
+    ignorefiles.append("projects")
 
 try:
     for file in os.listdir(kristal_path):
@@ -225,7 +236,7 @@ setInfo("FileVersion", windows_ver)
 setInfo("ProductVersion", windows_ver)
 setInfo("FileDescription", file_description)
 setInfo("InternalName", "Kristal")
-setInfo("LegalCopyright", "Copyright © 2026 Kristal Team")
+setInfo("LegalCopyright", "Copyright © 2027 Kristal Team")
 setInfo("OriginalFilename", "kristal.exe")
 setInfo("ProductName", "Kristal")
 
@@ -280,11 +291,11 @@ try:
 except FileExistsError:
     pass
 
-shutil.copytree(os.path.join(kristal_path, "mods", "example", "assets"), os.path.join(build_path, "example", "assets"))
-shutil.copytree(os.path.join(kristal_path, "mods", "example", "scripts"), os.path.join(build_path, "example", "scripts"))
-shutil.copy(os.path.join(kristal_path, "mods", "example", "mod.json"), os.path.join(build_path, "example", "mod.json"))
-shutil.copy(os.path.join(kristal_path, "mods", "example", "mod.lua"), os.path.join(build_path, "example", "mod.lua"))
-shutil.copy(os.path.join(kristal_path, "mods", "example", "example.tiled-project"), os.path.join(build_path, "example", "example.tiled-project"))
+shutil.copytree(os.path.join(kristal_path, "projects", "example", "assets"), os.path.join(build_path, "example", "assets"))
+shutil.copytree(os.path.join(kristal_path, "projects", "example", "scripts"), os.path.join(build_path, "example", "scripts"))
+shutil.copy(os.path.join(kristal_path, "projects", "example", "project.json"), os.path.join(build_path, "example", "project.json"))
+shutil.copy(os.path.join(kristal_path, "projects", "example", "project.lua"), os.path.join(build_path, "example", "project.lua"))
+shutil.copy(os.path.join(kristal_path, "projects", "example", "example.tiled-project"), os.path.join(build_path, "example", "example.tiled-project"))
 
 shutil.make_archive(os.path.join(output_path, "example-project"), 'zip', os.path.join(build_path, "example"))
 

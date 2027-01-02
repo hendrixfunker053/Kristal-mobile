@@ -130,7 +130,7 @@ function MainMenuModCreate:onKeyPressed(key, is_repeat)
             elseif self.selected_option == 5 then
                 local valid = true
                 if self.options["name"][1] == "" or self.options["id"][1] == "" then valid = false end
-                if love.filesystem.getInfo("mods/" .. self.options["id"][1] .. "/") then valid = false end
+                if love.filesystem.getInfo("projects/" .. self.options["id"][1] .. "/") then valid = false end
 
                 if not valid then
                     Assets.stopAndPlaySound("ui_cant_select")
@@ -374,23 +374,23 @@ function MainMenuModCreate:createMod()
     }
 
     -- Create the directory
-    local dir = "mods/" .. id .. "/"
+    local dir = "projects/" .. id .. "/"
 
     if not love.filesystem.getInfo(dir) then
         love.filesystem.createDirectory(dir)
     end
 
-    -- Copy the files from mod_template
-    local files = FileSystemUtils.findFiles("mod_template")
+    -- Copy the files from project_template
+    local files = FileSystemUtils.findFiles("project_template")
     for i, file in ipairs(files) do
-        local src = "mod_template/" .. file
+        local src = "project_template/" .. file
         local dst = dir .. file
-        dst = dst:gsub("modid", id)
+        dst = dst:gsub("projectid", id)
         local info = love.filesystem.getInfo(src)
         if info then
             if info.type == "file" then
-                if file == "mod.json" then
-                    -- Special handling in case we're mod.json
+                if file == "project.json" then
+                    -- Special handling in case we're project.json
                     local data = love.filesystem.read("string", src) --[[@as string]]
                     data = StringUtils.format(data, formatting_dict)
 
